@@ -89,9 +89,7 @@ void ResignOrDraw(TREE * tree, int value) {
 /*
  ************************************************************
  *                                                          *
- *  Now print the draw offer or resignation if appropriate  *
- *  but be sure and do it in a form that ICC/FICS will      *
- *  understand if the "xboard" flag is set.                 *
+ *  Now print the draw offer or resignation if appropriate. *
  *                                                          *
  *  Note that we also use the "speak" facility to verbally  *
  *  offer draws or resign if the "speech" variable has been *
@@ -102,8 +100,6 @@ void ResignOrDraw(TREE * tree, int value) {
   if (result == 1) {
     learn_value = (crafty_is_white) ? -300 : 300;
     LearnBook();
-    if (xboard)
-      Print(4095, "resign\n");
     if (audible_alarm)
       printf("%c", audible_alarm);
     if (speech) {
@@ -125,23 +121,18 @@ void ResignOrDraw(TREE * tree, int value) {
   }
   if (offer_draws && result == 2) {
     draw_offered = 1;
-    if (!xboard) {
-      Print(1, "\nI offer a draw.\n\n");
-      if (audible_alarm)
-        printf("%c", audible_alarm);
-      if (speech) {
-        char announce[128];
+    Print(1, "\nI offer a draw.\n\n");
+    if (audible_alarm)
+      printf("%c", audible_alarm);
+    if (speech) {
+      char announce[128];
 
-        strcpy(announce, "./speak ");
-        strcat(announce, "Drawoffer");
-        v = system(announce);
-        if (v <= 0)
-          perror("ResignOrDraw() system() error: ");
-      }
-    } else if (xboard)
-      Print(4095, "offer draw\n");
-    else
-      Print(4095, "\n*draw\n");
+      strcpy(announce, "./speak ");
+      strcat(announce, "Drawoffer");
+      v = system(announce);
+      if (v <= 0)
+        perror("ResignOrDraw() system() error: ");
+    }
   } else
     draw_offered = 0;
 }

@@ -20,7 +20,7 @@ ALLOWED_PREFIXES = ("id ", "option ", "uciok", "readyok", "info ", "bestmove ", 
 class Engine:
     def __init__(self, path, cwd):
         self.proc = subprocess.Popen(
-            [path, "uci"],
+            [path],
             cwd=cwd,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
@@ -263,7 +263,7 @@ def optional_commands_and_trace():
         env = os.environ.copy()
         env["CRAFTY_UCI_LOG"] = trace
         result = subprocess.run(
-            [ENGINE, "uci"],
+            [ENGINE],
             cwd=tmp,
             input="uci\nisready\nquit\n",
             text=True,
@@ -376,7 +376,7 @@ def eof_during_search():
 
 
 @test
-def xboard_smoke():
+def xboard_not_supported():
     with tempfile.TemporaryDirectory(prefix="crafty-xboard-test-") as tmp:
         result = subprocess.run(
             [ENGINE],
@@ -386,9 +386,8 @@ def xboard_smoke():
             capture_output=True,
             timeout=15,
         )
-        assert "feature done=1" in result.stdout
-        assert "Crafty v" in result.stdout
-        assert "info depth" not in result.stdout
+        assert "feature" not in result.stdout
+        assert "uciok" not in result.stdout
 
 
 def main():

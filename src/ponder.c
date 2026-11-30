@@ -137,8 +137,6 @@ int Ponder(int wtm) {
     Print(32, "Black(%d): %s [pondering]\n", move_number, OutputMove(tree, 0,
             wtm, ponder_move));
   sprintf(ponder_text, "%s", OutputMove(tree, 0, wtm, ponder_move));
-  if (post)
-    printf("Hint: %s\n", ponder_text);
 /*
  ************************************************************
  *                                                          *

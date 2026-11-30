@@ -743,9 +743,6 @@ void SetChessBitBoards(TREE * tree) {
  */
 int InitializeGetLogID(void) {
   int t, total_files = 0;
-#if defined(UNIX)
-  struct stat *fileinfo = malloc(sizeof(struct stat));
-#endif
 
   for (; total_files < 300; log_id++) {
     sprintf(log_filename, "%s/log.%03d", log_path, log_id);
@@ -756,26 +753,6 @@ int InitializeGetLogID(void) {
     fclose(log_file);
     total_files++;
   }
-#if defined(UNIX)
-/*  a kludge to work around an xboard 4.2.3 problem.  It sends two "quit"
-   commands, which causes every other log.nnn file to be empty.  this code
-   looks for a very small log.nnn file as the last one, and if it is small,
-   then we simply overwrite it to solve this problem temporarily.  this will
-   be removed when the nexto xboard version comes out to fix this extra quit
-   problem.                                                                  */
-  {
-    char tfn[128];
-    FILE *tlog;
-
-    sprintf(tfn, "%s/log.%03d", log_path, log_id - 1);
-    tlog = fopen(tfn, "r+");
-    if (tlog) {
-      fstat(fileno(tlog), fileinfo);
-      if (fileinfo->st_size < 2000)
-        log_id--;
-    }
-  }
-#endif
   t = log_id++;
   return t;
 }

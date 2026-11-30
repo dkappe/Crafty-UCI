@@ -36,7 +36,6 @@ input filename................. sets STDIN to filename, reverts back on exit.
 kibitz n....................... sets kibitz mode n on ICS.
 learn n|clear.................. enables/disables learning (100 = default).
                                  clear clears all learned information
-level moves time inc........... sets ICS time controls.
 linelength n................... sets line length to n.  A really large value
                                 will produce 1 line PVs, making parsing easier
 list........................... update/display GM/IM/computer lists.
@@ -60,8 +59,6 @@ pgn option value............... set PGN header information.
 phash n........................ sets path hash table size.
 ponder on|off.................. toggle pondering off/on.
 ponder move.................... ponder "move" as predicted move.
-rating a b..................... sets Crafty rating to a, opponent to b
-                                (affects draw score/contempt)
 read [filename]................ read moves in (from [filename] if given.)
 reada [filename]............... read moves in (from [filename]]) and append.
                                  (appends to current game history.)
@@ -96,7 +93,6 @@ usage percentage............... adjusts Crafty's time usage up or down.
 whisper n...................... sets ICS whisper mode n.
 white.......................... sets white to move.
 wild n......................... sets ICS wild position (7 for now).
-xboard......................... sets xboard compatibility mode.
 
 Type "help command" to see more detailed help information, if it is
 available.  Note that help is not available for all possible commands.
@@ -319,9 +315,8 @@ draw offers when they are made, or if it will automatically decline them
 no matter what the current score is.
 
 draw dynamic 1|0 enables(disables) dynamic draw score computation based on
-the rating difference between Crafty and the opponent (usually obtained by
-the "rating" command from xboard.  If set to 0, this is disabled and the
-default draw score (aka contempt factor) is set to zero (0).
+the rating difference between Crafty and the opponent.  If set to 0, this is
+disabled and the default draw score (aka contempt factor) is set to zero (0).
 <end>
 
 <lists>
@@ -339,11 +334,9 @@ position to get easy draws, put his name in this list.  Players in this
 list get special "anti-human" scoring turned up louder than usual to 
 combat this strategy.
 
-C  Computer list.  This is not needed on ICC as xboard/winboard both
-tell crafty it is playing a computer opponent.  However, if your GUI
-does not do this, you can put the name of the computer opponents you
-frequently play in this list and if the GUI sends the "name" command
-properly, crafty will figure out that it is playing a computer.
+C  Computer list.  If your GUI sends the "name" command properly, crafty
+will figure out that it is playing a computer.  You can also put the name
+of the computer opponents you frequently play in this list.
 
 GM/IM lists are obvious.  This identifies players that are strong 
 enough that Crafty should resign or offer draws sooner than normal,

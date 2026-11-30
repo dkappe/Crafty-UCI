@@ -38,10 +38,8 @@ static int uci_trace_checked;
 /*
  *******************************************************************************
  *                                                                             *
- *   UCI support.  This module implements the UCI protocol front-end while    *
- *   reusing the existing Crafty board, search, and time-control code.  The    *
- *   XBoard/WinBoard front-end in main() is left untouched; uci_mode is only   *
- *   set when the engine is started with "crafty uci" or CRAFTY_UCI.           *
+ *   UCI support.  This module implements Crafty's UCI protocol front-end     *
+ *   while reusing the existing board, search, and time-control code.         *
  *                                                                             *
  *******************************************************************************
  */
@@ -1009,8 +1007,7 @@ void uci_interrupt(void) {
 /*
  *******************************************************************************
  *                                                                             *
- *   uci_loop() is the UCI replacement for the XBoard main loop.  It reads    *
- *   complete command lines until EOF or "quit".                              *
+ *   uci_loop() reads complete UCI command lines until EOF or "quit".        *
  *                                                                             *
  *******************************************************************************
  */

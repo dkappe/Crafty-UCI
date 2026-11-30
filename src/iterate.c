@@ -321,7 +321,7 @@ int Iterate(int wtm, int search_type, int root_list_done) {
  *                                                          *
  ************************************************************
  */
-        if (uci_mode) {
+        {
           uint64_t interval = Max(nodes_per_second / 100, (uint64_t) 1000);
 
           nodes_between_time_checks =
@@ -543,10 +543,8 @@ int Iterate(int wtm, int search_type, int root_list_done) {
           } else
             noise_block = 1;
         }
-        if (uci_mode) {
-          UCIInfo(tree, wtm, end_time - start_time, &tree->pv[0]);
-          noise_block = 0;
-        }
+        UCIInfo(tree, wtm, end_time - start_time, &tree->pv[0]);
+        noise_block = 0;
         alpha = Max(-MATE, value - 16);
         beta = Min(MATE, value + 16);
 /*

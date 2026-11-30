@@ -1,18 +1,18 @@
 # Crafty UCI Interface
 
-Crafty can run as a native UCI engine. XBoard/WinBoard remains the default
-protocol; UCI mode is opt-in.
+Crafty is a native UCI engine and speaks UCI by default.
 
-## Starting UCI mode
+## Starting the engine
 
 ```sh
+./crafty
+# The legacy `uci` argument and CRAFTY_UCI environment variable still work:
 ./crafty uci
-# or
 CRAFTY_UCI=1 ./crafty
 ```
 
-When started with `uci`, stdout contains only UCI protocol lines. Human-readable
-messages, warnings, and the normal Crafty log go to stderr/log files.
+Stdout contains only UCI protocol lines. Human-readable messages, warnings, and
+the normal Crafty log go to stderr/log files.
 
 ## Supported commands
 
@@ -151,8 +151,8 @@ python3 tests/uci/run_tests.py --engine ./src/crafty
 
 It covers the handshake, options, `searchmoves`, position/FEN handling, legal
 `bestmove` playback, mate score signs, time controls, `stop`, pondering,
-`ucinewgame`, EOF handling, protocol tracing, stdout cleanliness, and an XBoard
-smoke test.
+`ucinewgame`, EOF handling, protocol tracing, stdout cleanliness, and rejection
+of legacy XBoard commands.
 
 For a search-speed sanity check, run `bench` in both modes. The serial
 benchmark node count should be unchanged from the pre-UCI build; small NPS

@@ -80,7 +80,7 @@ void RootMoveList(int wtm) {
  *                                                          *
  ************************************************************
  */
-  if (uci_mode) {
+  {
     int i, j = 0;
 
     for (i = 0; i < n_root_moves; i++)

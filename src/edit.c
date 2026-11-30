@@ -5,8 +5,8 @@
  *******************************************************************************
  *                                                                             *
  *   Edit() is used to edit (alter) the current board position.  It clears the *
- *   board and then allows the operator to enter a position using the syntax   *
- *   defined by the xboard/winboard "edit" command.                            *
+ *   board and then allows the operator to enter a position using algebraic   *
+ *   piece placement commands.                                                *
  *                                                                             *
  *   White sets the color of pieces added to white.  This color will stay in   *
  *   effect until specifically changed.                                        *
@@ -18,7 +18,7 @@
  *                                                                             *
  *   C changes (toggles) the color of pieces being placed on the board.        *
  *                                                                             *
- *   End (or . for ICS/Xboard) terminates Edit().                              *
+ *   End (or .) terminates Edit().                                           *
  *                                                                             *
  *   Pieces are placed on the board by three character "commands" of the form  *
  *   [piece][square] where piece is a member of the normal set of pieces       *
@@ -45,19 +45,10 @@ void Edit(void) {
  ************************************************************
  */
   while (1) {
-    if ((input_stream == stdin) && !xboard) {
-      if (wtm)
-        printf("edit(white): ");
-      else
-        printf("edit(black): ");
-    }
-    fflush(stdout);
     readstat = Read(1, buffer);
     if (readstat < 0)
       return;
     nargs = ReadParse(buffer, args, " \t;");
-    if (xboard)
-      Print(32, "edit.command:%s\n", args[0]);
     if (!strcmp(args[0], "white"))
       wtm = 1;
     else if (!strcmp(args[0], "black"))
@@ -107,8 +98,8 @@ void Edit(void) {
  *  original rank, but not their original squares (ICS      *
  *  "wild" games) and doesn't set castling if true.         *
  *                                                          *
- *  The winboard/xboard "edit" command does not give us a   *
- *  way of setting castling status, so we have to guess.    *
+ *  The edit command does not give us a way of setting      *
+ *  castling status, so we have to guess.                   *
  *                                                          *
  ************************************************************
  */

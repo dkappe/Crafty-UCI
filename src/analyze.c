@@ -32,8 +32,7 @@ void Analyze() {
   swindle_mode = 0;
   ponder_move = 0;
   analyze_mode = 1;
-  if (!xboard)
-    display_options |= 1 + 2 + 4;
+  display_options |= 1 + 2 + 4;
   printf("Analyze Mode: type \"exit\" to terminate.\n");
 /*
  ************************************************************
@@ -54,13 +53,6 @@ void Analyze() {
       pondering = 0;
       if (book_move)
         moves_out_of_book = 0;
-      if (!xboard) {
-        if (game_wtm)
-          printf("analyze.White(%d): ", move_number);
-        else
-          printf("analyze.Black(%d): ", move_number);
-        fflush(stdout);
-      }
 /*
  ************************************************************
  *                                                          *
@@ -78,13 +70,6 @@ void Analyze() {
             break;
           nargs = ReadParse(buffer, args, " \t;");
           Print(32, "%s\n", buffer);
-          if (strstr(args[0], "timeleft") && !xboard) {
-            if (game_wtm)
-              printf("analyze.White(%d): ", move_number);
-            else
-              printf("analyze.Black(%d): ", move_number);
-            fflush(stdout);
-          }
         } while (strstr(args[0], "timeleft"));
       else
         nargs = ReadParse(buffer, args, " \t;");

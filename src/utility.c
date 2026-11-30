@@ -265,44 +265,36 @@ uint8_t *BookOut64(uint64_t val) {
 #  include <conio.h>
 /* Windows NT using PeekNamedPipe() function */
 int CheckInput(void) {
-  int i;
   static int init = 0, pipe;
   static HANDLE inh;
   DWORD dw;
 
-  if (!xboard && !uci_mode && !_isatty(fileno(stdin)))
-    return 0;
   if (batch_mode)
     return 0;
   if (strchr(cmd_buffer, '\n'))
     return 1;
-  if (xboard) {
 #  if defined(FILE_CNT)
-    if (stdin->_cnt > 0)
-      return stdin->_cnt;
+  if (stdin->_cnt > 0)
+    return stdin->_cnt;
 #  endif
-    if (!init) {
-      init = 1;
-      inh = GetStdHandle(STD_INPUT_HANDLE);
-      pipe = !GetConsoleMode(inh, &dw);
-      if (!pipe) {
-        SetConsoleMode(inh, dw & ~(ENABLE_MOUSE_INPUT | ENABLE_WINDOW_INPUT));
-        FlushConsoleInputBuffer(inh);
-      }
+  if (!init) {
+    init = 1;
+    inh = GetStdHandle(STD_INPUT_HANDLE);
+    pipe = !GetConsoleMode(inh, &dw);
+    if (!pipe) {
+      SetConsoleMode(inh, dw & ~(ENABLE_MOUSE_INPUT | ENABLE_WINDOW_INPUT));
+      FlushConsoleInputBuffer(inh);
     }
-    if (pipe) {
-      if (!PeekNamedPipe(inh, NULL, 0, NULL, &dw, NULL)) {
-        return 1;
-      }
-      return dw;
-    } else {
-      GetNumberOfConsoleInputEvents(inh, &dw);
-      return dw <= 1 ? 0 : dw;
-    }
-  } else {
-    i = _kbhit();
   }
-  return i;
+  if (pipe) {
+    if (!PeekNamedPipe(inh, NULL, 0, NULL, &dw, NULL)) {
+      return 1;
+    }
+    return dw;
+  } else {
+    GetNumberOfConsoleInputEvents(inh, &dw);
+    return dw <= 1 ? 0 : dw;
+  }
 }
 #endif
 #if defined(UNIX)
@@ -312,8 +304,6 @@ int CheckInput(void) {
   struct timeval tv;
   int data;
 
-  if (!xboard && !uci_mode && !isatty(fileno(stdin)))
-    return 0;
   if (batch_mode)
     return 0;
   if (strchr(cmd_buffer, '\n'))
@@ -1621,7 +1611,7 @@ void Print(int vb, char *fmt, ...) {
 
   va_start(ap, fmt);
   if (vb == 4095 || vb & display_options) {
-    out = (uci_mode) ? stderr : stdout;
+    out = stderr;
     vfprintf(out, fmt, ap);
     fflush(out);
   }
@@ -2185,8 +2175,7 @@ void RestoreGame(void) {
 /*
  *******************************************************************************
  *                                                                             *
- *   Kibitz() is used to whisper/kibitz information to a chess server.  It has *
- *   to handle the xboard whisper/kibitz interface.                            *
+ *   Kibitz() is used to whisper/kibitz information to a chess server.        *
  *                                                                             *
  *******************************************************************************
  */
@@ -2239,14 +2228,6 @@ void Kibitz(int level, int wtm, int depth, int time, int value,
         break;
     }
     value = (wtm) ? value : -value;
-    if (post && level > 1) {
-      if (strstr(pv, "book"))
-        printf("      %2d  %5d %7d %" PRIu64 " %s\n", depth, value, time,
-            nodes, pv + 10);
-      else
-        printf("      %2d  %5d %7d %" PRIu64 " %s\n", depth, value, time,
-            nodes, pv);
-    }
     fflush(stdout);
   }
 }

@@ -19,10 +19,12 @@ Crafty is the "son" (direct descendent) of the chess program Cray Blitz.  it is 
 
 UCI support
 -----------
-Crafty can now run as a native UCI engine:
+Crafty is a native UCI engine.  Start it with:
 
-    ./crafty uci
+    ./crafty
 
-XBoard/WinBoard remains the default protocol.  See UCI.md for the supported
+The legacy `uci` argument and `CRAFTY_UCI` environment variable are still
+accepted.  Standard output carries only UCI protocol lines; human-readable
+messages go to stderr and Crafty's log files.  See UCI.md for the supported
 commands, options, limitations, build notes, and the test harness in
 tests/uci/run_tests.py.

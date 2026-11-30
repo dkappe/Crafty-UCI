@@ -63,45 +63,24 @@ int Option(TREE * tree) {
  ************************************************************
  *                                                          *
  *  "!" character is a 'shell escape' that passes the rest  *
- *  of the command to a shell for execution.  Note that it  *
- *  is ignored if in xboard mode because one could use your *
- *  zippy2password to execute commands on your local        *
- *  machine, probably something that is not wanted.         *
+ *  of the command to a shell for execution.                *
  *                                                          *
  ************************************************************
  */
   if (buffer[0] == '!') {
-    if (!xboard) {
-      v = system(strchr(buffer, '!') + 1);
-      if (v != 0)
-        perror("Option() system() error: ");
-    }
+    v = system(strchr(buffer, '!') + 1);
+    if (v != 0)
+      perror("Option() system() error: ");
   }
 /*
  ************************************************************
  *                                                          *
- *  "." ignores "." if it happens to get to this point, if  *
- *  xboard is running.                                      *
+ *  "." ignores a stray "." that happens to get this far.   *
  *                                                          *
  ************************************************************
  */
   else if (OptionMatch(".", *args)) {
-    if (xboard) {
-      printf("stat01: 0 0 0 0 0\n");
-      fflush(stdout);
-      return 1;
-    } else
-      return 0;
-  }
-/*
- ************************************************************
- *                                                          *
- *  "accepted" handles the new xboard protocol version 2    *
- *  accepted command.                                       *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("accepted", *args)) {
+    return 0;
   }
 /*
  ************************************************************
@@ -224,16 +203,6 @@ int Option(TREE * tree) {
 /*
  ************************************************************
  *                                                          *
- *  "beep" command is ignored. [xboard compatibility]       *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("beep", *args)) {
-    return xboard;
-  }
-/*
- ************************************************************
- *                                                          *
  *  "bench" runs internal performance benchmark.  An        *
  *  optional second argument can increase or decrease the   *
  *  time it takes.  "bench 1" increases the default depth   *
@@ -248,19 +217,6 @@ int Option(TREE * tree) {
     if (nargs > 1)
       mod = atoi(args[1]);
     (void) Bench(mod, 0);
-  }
-/*
- ************************************************************
- *                                                          *
- *  "bk"  book command from xboard sends the suggested book *
- *  moves.                                                  *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("bk", *args)) {
-    printf("\t%s\n\n", book_hint);
-    fflush(stdout);
-    return xboard;
   }
 /*
  ************************************************************
@@ -289,16 +245,6 @@ int Option(TREE * tree) {
     if (game_wtm)
       Pass();
     force = 0;
-  }
-/*
- ************************************************************
- *                                                          *
- *  "bogus" command is ignored. [xboard compatibility]      *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("bogus", *args)) {
-    return xboard;
   }
 /*
  ************************************************************
@@ -448,7 +394,7 @@ int Option(TREE * tree) {
  ************************************************************
  *                                                          *
  *  "depth" command sets a specific search depth to         *
- *  control the tree search depth. [xboard compatibility].  *
+ *  control the tree search depth.                          *
  *                                                          *
  ************************************************************
  */
@@ -705,7 +651,7 @@ int Option(TREE * tree) {
  ************************************************************
  *                                                          *
  *  "flag" command controls whether Crafty will call the    *
- *  flag in xboard/winboard games (to end the game.)        *
+ *  flag when a game reaches a time forfeit.                *
  *                                                          *
  ************************************************************
  */
@@ -793,10 +739,6 @@ int Option(TREE * tree) {
 
     if (thinking || pondering)
       return 3;
-    if (xboard) {
-      force = 1;
-      return 3;
-    }
     if (nargs < 2) {
       printf("usage:  force <move>\n");
       return 1;
@@ -930,9 +872,6 @@ int Option(TREE * tree) {
     if (thinking || pondering)
       return 2;
     if (nargs > 1) {
-      allow_memory = 0;
-      if (xboard)
-        Print(4095, "Warning--  xboard 'memory' option disabled\n");
       new_hash_size = atoiKMB(args[1]);
       if (new_hash_size < 64 * 1024) {
         printf("ERROR.  Minimum hash table size is 64K bytes.\n");
@@ -1008,9 +947,6 @@ int Option(TREE * tree) {
     if (thinking || pondering)
       return 2;
     if (nargs > 1) {
-      allow_memory = 0;
-      if (xboard)
-        Print(4095, "Warning--  xboard 'memory' option disabled\n");
       new_hash_size = atoiKMB(args[1]);
       if (new_hash_size < 16 * 1024) {
         printf("ERROR.  Minimum pawn hash table size is 16K bytes.\n");
@@ -1080,20 +1016,6 @@ int Option(TREE * tree) {
       }
     }
     fclose(helpfile);
-  }
-/*
- ************************************************************
- *                                                          *
- *  "hint" displays the expected move based on the last     *
- *  search done. [xboard compatibility]                     *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("hint", *args)) {
-    if (strlen(ponder_text)) {
-      printf("Hint: %s\n", ponder_text);
-      fflush(stdout);
-    }
   }
 /*
  ************************************************************
@@ -1225,78 +1147,6 @@ int Option(TREE * tree) {
         else
           Print(32, "book learning disabled\n");
       }
-    }
-  }
-/*
- ************************************************************
- *                                                          *
- *  "level" command sets time controls [xboard compati-     *
- *  bility.]                                                *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("level", *args)) {
-    if (nargs < 4) {
-      printf("usage:  level <nmoves> <stime> <inc>\n");
-      return 1;
-    }
-    tc_moves = atoi(args[1]);
-    tc_time = atoi(args[2]) * 60;
-    if (strchr(args[2], ':'))
-      tc_time = tc_time + atoi(strchr(args[2], ':') + 1);
-    tc_time *= 100;
-    tc_increment = atoi(args[3]) * 100;
-    tc_time_remaining[white] = tc_time;
-    tc_time_remaining[black] = tc_time;
-    if (!tc_moves) {
-      tc_sudden_death = 1;
-      tc_moves = 1000;
-      tc_moves_remaining[white] = 1000;
-      tc_moves_remaining[black] = 1000;
-    } else
-      tc_sudden_death = 0;
-    if (tc_moves) {
-      tc_secondary_moves = tc_moves;
-      tc_secondary_time = tc_time;
-      tc_moves_remaining[white] = tc_moves;
-      tc_moves_remaining[black] = tc_moves;
-    }
-    if (!tc_sudden_death) {
-      Print(32, "%d moves/%d seconds primary time control\n", tc_moves,
-          tc_time / 100);
-      Print(32, "%d moves/%d seconds secondary time control\n",
-          tc_secondary_moves, tc_secondary_time / 100);
-      if (tc_increment)
-        Print(32, "increment %d seconds.\n", tc_increment / 100);
-    } else if (tc_sudden_death == 1) {
-      Print(32, " game/%d seconds primary time control\n", tc_time / 100);
-      if (tc_increment)
-        Print(32, "increment %d seconds.\n", tc_increment / 100);
-    }
-    if (adaptive_hash) {
-      uint64_t positions_per_move;
-      float percent;
-      int optimal_hash_size;
-
-      TimeSet(think);
-      time_limit /= 100;
-      positions_per_move = time_limit * adaptive_hash / 16;
-      optimal_hash_size = positions_per_move * 16;
-      printf("optimal=%d\n", optimal_hash_size);
-      optimal_hash_size = Max(optimal_hash_size, adaptive_hash_min);
-      optimal_hash_size = Min(optimal_hash_size, adaptive_hash_max);
-      sprintf(buffer, "hash=%d\n", optimal_hash_size);
-      Option(tree);
-      percent =
-          (float) (optimal_hash_size -
-          adaptive_hash_min) / (float) (adaptive_hash_max -
-          adaptive_hash_min);
-      optimal_hash_size =
-          adaptive_hashp_min + percent * (adaptive_hashp_max -
-          adaptive_hashp_min);
-      optimal_hash_size = Max(optimal_hash_size, adaptive_hashp_min);
-      sprintf(buffer, "hashp=%d\n", optimal_hash_size);
-      Option(tree);
     }
   }
 /*
@@ -1730,40 +1580,6 @@ int Option(TREE * tree) {
 /*
  ************************************************************
  *                                                          *
- *   "memory" command is used to set the max memory to use  *
- *   for hash and hashp combined.  This is an xboard        *
- *   compatibility command, not normally used by players.   *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("memory", *args)) {
-    uint64_t size;
-    size_t hmemory, pmemory;
-    if (nargs < 2) {
-      printf("usage:  memory <size>\n");
-      return 1;
-    }
-    if (allow_memory) {
-      size = (uint64_t) atoi(args[1]);
-      if (size == 0) {
-        Print(4095, "ERROR - memory size can not be zero\n");
-        return 1;
-      }
-      hmemory = (1ull) << MSB(size);
-      size &= ~hmemory;
-      pmemory = (1ull) << MSB(size);
-      sprintf(buffer, "hash %" PRIu64 "M\n", (uint64_t) hmemory);
-      Option(tree);
-      if (pmemory) {
-        sprintf(buffer, "hashp %" PRIu64 "M\n", (uint64_t) pmemory);
-        Option(tree);
-      }
-    } else
-      Print(4095, "WARNING - memory command ignored.\n");
-  }
-/*
- ************************************************************
- *                                                          *
  *   "mode" command sets tournament mode or normal mode.    *
  *   Tournament mode is used when Crafty is in a "real"     *
  *   tournament.  It forces draw_score to 0, and makes      *
@@ -1974,12 +1790,6 @@ int Option(TREE * tree) {
     if (log_file && time_limit > 99)
       fprintf(log_file, "time remaining: %s (opponent).\n",
           DisplayTime(tc_time_remaining[game_wtm]));
-    if (call_flag && xboard && tc_time_remaining[game_wtm] < 1) {
-      if (crafty_is_white)
-        Print(32, "1-0 {Black ran out of time}\n");
-      else
-        Print(32, "0-1 {White ran out of time}\n");
-    }
   }
 /*
  ************************************************************
@@ -2360,33 +2170,6 @@ int Option(TREE * tree) {
 /*
  ************************************************************
  *                                                          *
- *  "ping" command simply echos the argument back to xboard *
- *  to let it know all previous commands have been executed *
- *  and we are ready for whatever is next.                  *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("ping", *args)) {
-    if (pondering)
-      Print(-1, "pong %s\n", args[1]);
-    else
-      pong = atoi(args[1]);
-  }
-/*
- ************************************************************
- *                                                          *
- *  "playother" command says "position is set up, we are    *
- *  waiting on the opponent to move, ponder if you want to  *
- *  do so.                                                  *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("playother", *args)) {
-    force = 0;
-  }
-/*
- ************************************************************
- *                                                          *
  *  "ponder" command toggles pondering off/on or sets a     *
  *  move to ponder.                                         *
  *                                                          *
@@ -2414,93 +2197,8 @@ int Option(TREE * tree) {
 /*
  ************************************************************
  *                                                          *
- *  "post/nopost" command sets/resets "show thinking" mode  *
- *  for xboard compatibility.                               *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("post", *args)) {
-    post = 1;
-  } else if (OptionMatch("nopost", *args)) {
-    post = 0;
-  }
-/*
- ************************************************************
- *                                                          *
- *  "protover" command is sent by xboard to identify the    *
- *  xboard protocol version and discover what the engine    *
- *  can handle.                                             *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("protover", *args)) {
-    int pversion = atoi(args[1]);
-
-    if (pversion >= 1 && pversion <= 3) {
-      if (pversion >= 2) {
-        Print(-1, "feature ping=1 setboard=1 san=1 time=1 draw=1\n");
-        Print(-1, "feature sigint=0 sigterm=0 reuse=0 analyze=1\n");
-        Print(-1, "feature myname=\"Crafty-%s\" name=1\n", version);
-        Print(-1, "feature playother=1 colors=0 memory=%d\n", allow_memory);
-#if (CPUS > 1)
-        Print(-1, "feature smp=%d\n", allow_cores);
-#endif
-        Print(-1, "feature variants=\"normal,nocastle\"\n");
-        Print(-1, "feature done=1\n");
-        xboard_done = 1;
-      }
-    } else
-      Print(4095, "ERROR, bogus xboard protocol version received.\n");
-  }
-/*
- ************************************************************
- *                                                          *
- *  "random" command is ignored. [xboard compatibility]     *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("random", *args)) {
-    return xboard;
-  }
-/*
- ************************************************************
- *                                                          *
- *  "rating" is used by xboard to set Crafty's rating and   *
- *  the opponent's rating, which is used by the learning    *
- *  functions.                                              *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("rating", *args)) {
-    int rd;
-
-    if (nargs < 3) {
-      printf("usage:  rating <Crafty> <opponent>\n");
-      return 1;
-    }
-    crafty_rating = atoi(args[1]);
-    opponent_rating = atoi(args[2]);
-    if (crafty_rating == 0 && opponent_rating == 0) {
-      crafty_rating = 2500;
-      opponent_rating = 2300;
-    }
-    if (dynamic_draw_score) {
-      rd = opponent_rating - crafty_rating;
-      rd = Max(Min(rd, 300), -300);
-      abs_draw_score = rd / 8;
-      if (log_file) {
-        fprintf(log_file, "Crafty's rating: %d.\n", crafty_rating);
-        fprintf(log_file, "opponent's rating: %d.\n", opponent_rating);
-        fprintf(log_file, "draw score: %d.\n", abs_draw_score);
-      }
-    }
-  }
-/*
- ************************************************************
- *                                                          *
  *  "remove" command backs up the game one whole move,      *
- *  leaving the opponent still on move.  It's intended for  *
- *  xboard compatibility, but works in any mode.            *
+ *  leaving the opponent still on move.                     *
  *                                                          *
  ************************************************************
  */
@@ -2625,17 +2323,6 @@ int Option(TREE * tree) {
 /*
  ************************************************************
  *                                                          *
- *  "rejected" handles the new xboard protocol version 2    *
- *  rejected command.                                       *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("rejected", *args)) {
-    Print(4095, "ERROR.  feature %s rejected by xboard\n", args[1]);
-  }
-/*
- ************************************************************
- *                                                          *
  *  "reset" restores (backs up) a game to a prior position  *
  *  with the same side on move.  Reset 17 would reset the   *
  *  position to what it was at move 17 with the current     *
@@ -2738,37 +2425,6 @@ int Option(TREE * tree) {
           resign_count, -resign);
     else
       Print(32, "disabled resignations.\n");
-  }
-/*
- ************************************************************
- *                                                          *
- *  "result" command comes from xboard/winboard and gives   *
- *  the result of the current game.  If learning routines   *
- *  have not yet been activated, this will do it.           *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("result", *args)) {
-    if (nargs > 1) {
-      if (!strcmp(args[1], "1-0")) {
-        strcpy(pgn_result, "1-0");
-        if (crafty_is_white)
-          learn_value = 300;
-        else
-          learn_value = -300;
-      } else if (!strcmp(args[1], "0-1")) {
-        strcpy(pgn_result, "0-1");
-        if (crafty_is_white)
-          learn_value = -300;
-        else
-          learn_value = 300;
-      } else if (!strcmp(args[1], "1/2-1/2")) {
-        strcpy(pgn_result, "1/2-1/2");
-        learn_value = 1;
-      }
-      LearnBook();
-      return 1;
-    }
   }
 /*
  ************************************************************
@@ -3440,9 +3096,6 @@ int Option(TREE * tree) {
     }
     if (thinking || pondering)
       return 3;
-    allow_cores = 0;
-    if (xboard)
-      Print(4095, "Warning--  xboard 'cores' option disabled\n");
     smp_max_threads = atoi(args[1]);
     if (smp_max_threads > hardware_processors) {
       Print(4095, "ERROR - machine has %d processors.\n",
@@ -3672,80 +3325,73 @@ int Option(TREE * tree) {
  ************************************************************
  */
   else if (OptionMatch("time", *args)) {
-    if (xboard) {
-      tc_time_remaining[Flip(game_wtm)] = atoi(args[1]);
-      if (log_file && time_limit > 99)
-        fprintf(log_file, "time remaining: %s (Crafty).\n",
-            DisplayTime(tc_time_remaining[Flip(game_wtm)]));
-    } else {
-      if (thinking || pondering)
-        return 2;
-      tc_moves = 60;
-      tc_time = 180000;
-      tc_moves_remaining[white] = 60;
-      tc_moves_remaining[black] = 60;
-      tc_time_remaining[white] = 180000;
-      tc_time_remaining[black] = 180000;
-      tc_secondary_moves = 60;
-      tc_secondary_time = 180000;
-      tc_increment = 0;
-      tc_sudden_death = 0;
+    if (thinking || pondering)
+      return 2;
+    tc_moves = 60;
+    tc_time = 180000;
+    tc_moves_remaining[white] = 60;
+    tc_moves_remaining[black] = 60;
+    tc_time_remaining[white] = 180000;
+    tc_time_remaining[black] = 180000;
+    tc_secondary_moves = 60;
+    tc_secondary_time = 180000;
+    tc_increment = 0;
+    tc_sudden_death = 0;
 /*
  first let's pick off the basic time control (moves/minutes)
  */
-      if (nargs > 1)
-        if (!strcmp(args[1], "sd")) {
-          tc_sudden_death = 1;
-          tc_moves = 1000;
-        }
-      if (nargs > 2) {
-        tc_moves = atoi(args[1]);
-        tc_time = atoi(args[2]) * 100;
+    if (nargs > 1)
+      if (!strcmp(args[1], "sd")) {
+        tc_sudden_death = 1;
+        tc_moves = 1000;
       }
+    if (nargs > 2) {
+      tc_moves = atoi(args[1]);
+      tc_time = atoi(args[2]) * 100;
+    }
 /*
  now let's pick off the secondary time control (moves/minutes)
  */
-      tc_secondary_time = tc_time;
-      tc_secondary_moves = tc_moves;
-      if (nargs > 4) {
-        if (!strcmp(args[3], "sd")) {
-          tc_sudden_death = 2;
-          tc_secondary_moves = 1000;
-        } else
-          tc_secondary_moves = atoi(args[3]);
-        tc_secondary_time = atoi(args[4]) * 100;
-      }
-      if (nargs > 5)
-        tc_increment = atoi(args[5]) * 100;
-      tc_time_remaining[white] = tc_time;
-      tc_time_remaining[black] = tc_time;
-      tc_moves_remaining[white] = tc_moves;
-      tc_moves_remaining[black] = tc_moves;
-      if (!tc_sudden_death) {
-        Print(32, "%d moves/%d minutes primary time control\n", tc_moves,
-            tc_time / 100);
-        Print(32, "%d moves/%d minutes secondary time control\n",
-            tc_secondary_moves, tc_secondary_time / 100);
-        if (tc_increment)
-          Print(32, "increment %d seconds.\n", tc_increment / 100);
-      } else if (tc_sudden_death == 1) {
-        Print(32, " game/%d minutes primary time control\n", tc_time / 100);
-        if (tc_increment)
-          Print(32, "increment %d seconds.\n", tc_increment / 100);
-      } else if (tc_sudden_death == 2) {
-        Print(32, "%d moves/%d minutes primary time control\n", tc_moves,
-            tc_time / 100);
-        Print(32, "game/%d minutes secondary time control\n",
-            tc_secondary_time / 100);
-        if (tc_increment)
-          Print(32, "increment %d seconds.\n", tc_increment / 100);
-      }
-      tc_time *= 60;
-      tc_time_remaining[white] *= 60;
-      tc_time_remaining[black] *= 60;
-      tc_secondary_time *= 60;
-      tc_safety_margin = tc_time / 6;
+    tc_secondary_time = tc_time;
+    tc_secondary_moves = tc_moves;
+    if (nargs > 4) {
+      if (!strcmp(args[3], "sd")) {
+        tc_sudden_death = 2;
+        tc_secondary_moves = 1000;
+      } else
+        tc_secondary_moves = atoi(args[3]);
+      tc_secondary_time = atoi(args[4]) * 100;
     }
+    if (nargs > 5)
+      tc_increment = atoi(args[5]) * 100;
+    tc_time_remaining[white] = tc_time;
+    tc_time_remaining[black] = tc_time;
+    tc_moves_remaining[white] = tc_moves;
+    tc_moves_remaining[black] = tc_moves;
+    if (!tc_sudden_death) {
+      Print(32, "%d moves/%d minutes primary time control\n", tc_moves,
+          tc_time / 100);
+      Print(32, "%d moves/%d minutes secondary time control\n",
+          tc_secondary_moves, tc_secondary_time / 100);
+      if (tc_increment)
+        Print(32, "increment %d seconds.\n", tc_increment / 100);
+    } else if (tc_sudden_death == 1) {
+      Print(32, " game/%d minutes primary time control\n", tc_time / 100);
+      if (tc_increment)
+        Print(32, "increment %d seconds.\n", tc_increment / 100);
+    } else if (tc_sudden_death == 2) {
+      Print(32, "%d moves/%d minutes primary time control\n", tc_moves,
+          tc_time / 100);
+      Print(32, "game/%d minutes secondary time control\n",
+          tc_secondary_time / 100);
+      if (tc_increment)
+        Print(32, "increment %d seconds.\n", tc_increment / 100);
+    }
+    tc_time *= 60;
+    tc_time_remaining[white] *= 60;
+    tc_time_remaining[black] *= 60;
+    tc_secondary_time *= 60;
+    tc_safety_margin = tc_time / 6;
   }
 /*
  ************************************************************
@@ -3805,7 +3451,7 @@ int Option(TREE * tree) {
  ************************************************************
  *                                                          *
  *  "undo" command backs up 1/2 move, which leaves the      *
- *  opposite side on move. [xboard compatibility]           *
+ *  opposite side on move.                                  *
  *                                                          *
  ************************************************************
  */
@@ -3845,20 +3491,6 @@ int Option(TREE * tree) {
       usage_level = -50;
     Print(32, "time usage up front set to %d percent increase/(-)decrease.\n",
         usage_level);
-  }
-/*
- ************************************************************
- *                                                          *
- *  "variant" command sets the wild variant being played    *
- *  on a chess server.  [xboard compatibility].             *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("variant", *args)) {
-    if (thinking || pondering)
-      return 2;
-    printf("command=[%s]\n", buffer);
-    return -1;
   }
 /*
  ************************************************************
@@ -3922,27 +3554,6 @@ int Option(TREE * tree) {
       default:
         printf("sorry, only wild7 implemented at present\n");
         break;
-    }
-  }
-/*
- ************************************************************
- *                                                          *
- *  "xboard" command is normally invoked from main() via    *
- *  the xboard command-line option.  It sets proper         *
- *  defaults for Xboard interface requirements.             *
- *                                                          *
- ************************************************************
- */
-  else if (OptionMatch("xboard", *args) || OptionMatch("winboard", *args)) {
-    if (!xboard) {
-      signal(SIGINT, SIG_IGN);
-      xboard = 1;
-      display_options = 2048;
-      Print(-1, "\n");
-      Print(-1, "tellicsnoalias set 1 Crafty v%s (%d cpus)\n", version, Max(1,
-              smp_max_threads));
-      Print(-1, "tellicsnoalias kibitz Hello from Crafty v%s! (%d cpus)\n",
-          version, Max(1, smp_max_threads));
     }
   }
 /*
