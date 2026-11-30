@@ -41,6 +41,7 @@
 #include "input.c"
 #include "interrupt.c"
 #include "learn.c"
+#include "uci.c"
 #include "main.c"
 #include "option.c"
 #include "output.c"

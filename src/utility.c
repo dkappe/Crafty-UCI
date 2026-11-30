@@ -270,7 +270,7 @@ int CheckInput(void) {
   static HANDLE inh;
   DWORD dw;
 
-  if (!xboard && !_isatty(fileno(stdin)))
+  if (!xboard && !uci_mode && !_isatty(fileno(stdin)))
     return 0;
   if (batch_mode)
     return 0;
@@ -312,7 +312,7 @@ int CheckInput(void) {
   struct timeval tv;
   int data;
 
-  if (!xboard && !isatty(fileno(stdin)))
+  if (!xboard && !uci_mode && !isatty(fileno(stdin)))
     return 0;
   if (batch_mode)
     return 0;
@@ -1617,11 +1617,13 @@ void Pass(void) {
  */
 void Print(int vb, char *fmt, ...) {
   va_list ap;
+  FILE *out;
 
   va_start(ap, fmt);
   if (vb == 4095 || vb & display_options) {
-    vprintf(fmt, ap);
-    fflush(stdout);
+    out = (uci_mode) ? stderr : stdout;
+    vfprintf(out, fmt, ap);
+    fflush(out);
   }
   if (time_limit > 5 || tc_time_remaining[root_wtm] > 1000 || vb == 4095) {
     va_start(ap, fmt);
@@ -1731,10 +1733,10 @@ int Read(int wait, char *buffer) {
   else if (!wait) {
     if (CheckInput()) {
       readdata = ReadInput();
-      if (!strchr(cmd_buffer, '\n'))
-        return 0;
       if (!readdata)
         return -1;
+      if (!strchr(cmd_buffer, '\n'))
+        return 0;
     } else
       return 0;
   }

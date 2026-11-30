@@ -78,6 +78,8 @@ extern size_t adaptive_hashp_max;
 extern int over;
 extern int xboard;
 extern int xboard_done;
+extern int uci_mode;
+extern int uci_no_time_limit;
 extern int pong;
 extern char book_path[128];
 extern char log_path[128];

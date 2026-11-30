@@ -21,6 +21,18 @@ void Interrupt(void) {
 /*
  ************************************************************
  *                                                          *
+ *  UCI input during a search is handled by the UCI module   *
+ *  so that stop/ponderhit/isready/quit follow the protocol. *
+ *                                                          *
+ ************************************************************
+ */
+  if (uci_mode) {
+    uci_interrupt();
+    return;
+  }
+/*
+ ************************************************************
+ *                                                          *
  *  If trying to find a move to ponder, and the operator    *
  *  types a command, exit a.s.a.p.                          *
  *                                                          *

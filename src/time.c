@@ -136,6 +136,16 @@ int TimeCheck(TREE * tree, int busy) {
 /*
  ************************************************************
  *                                                          *
+ *  UCI "go infinite" (or a depth/nodes-only search) has no  *
+ *  clock, so ignore all time-based termination tests.       *
+ *                                                          *
+ ************************************************************
+ */
+  if (uci_no_time_limit)
+    return 0;
+/*
+ ************************************************************
+ *                                                          *
  *  First, check to see if there is only one root move.  If *
  *  so, and we are not pondering, searching a book move or  *
  *  or annotating a game, we can return and make this move  *

@@ -76,6 +76,22 @@ void RootMoveList(int wtm) {
 /*
  ************************************************************
  *                                                          *
+ *  Apply the UCI "searchmoves" restriction, if present.     *
+ *                                                          *
+ ************************************************************
+ */
+  if (uci_mode) {
+    int i, j = 0;
+
+    for (i = 0; i < n_root_moves; i++)
+      if (UCIAllowedMove(root_moves[i].move))
+        root_moves[j++] = root_moves[i];
+    if (j > 0)
+      n_root_moves = j;
+  }
+/*
+ ************************************************************
+ *                                                          *
  *  Now make each move and use Quiesce() to analyze the     *
  *  potential captures and return a minimax score.          *
  *                                                          *

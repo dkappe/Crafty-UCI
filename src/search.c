@@ -37,12 +37,10 @@ int Search(TREE * tree, int ply, int depth, int wtm, int alpha, int beta,
  *                                                          *
  ************************************************************
  */
-#if defined(NODES)
   if (search_nodes && --temp_search_nodes <= 0) {
     abort_search = 1;
     return 0;
   }
-#endif
   if (tree->thread_id == 0) {
     if (--next_time_check <= 0) {
       next_time_check = nodes_between_time_checks;

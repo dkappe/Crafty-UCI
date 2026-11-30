@@ -225,3 +225,31 @@ char *OutputMove(TREE * tree, int ply, int wtm, int move) {
   }
   return text_move;
 }
+
+/*
+ *******************************************************************************
+ *                                                                             *
+ *   OutputMoveUCI() converts the internal move format to the coordinate       *
+ *   notation used by the UCI protocol (for example, e2e4 or e7e8q).           *
+ *                                                                             *
+ *******************************************************************************
+ */
+char *OutputMoveUCI(int move) {
+  static char text[8];
+  char *textp = text;
+  static const char promo_chars[7] =
+      { ' ', ' ', 'n', 'b', 'r', 'q', 'k' };
+
+  if (move == 0) {
+    strcpy(text, "0000");
+    return text;
+  }
+  *textp++ = File(From(move)) + 'a';
+  *textp++ = Rank(From(move)) + '1';
+  *textp++ = File(To(move)) + 'a';
+  *textp++ = Rank(To(move)) + '1';
+  if (Promote(move))
+    *textp++ = promo_chars[Promote(move)];
+  *textp = '\0';
+  return text;
+}

@@ -63,18 +63,90 @@
 #                  Makefile so if you do NOT have hardware popcnt, remove all
 #                  of the -mpopcnt strings in the Makefile lines below.
 #
+#  Host and compiler selection for the linux/mac/windows targets.
+#  Override any of these on the make command line, for example:
+#      make linux CPUS=8
+#      make mac POPCNT=
+#      make windows MINGW_CC=i686-w64-mingw32-gcc WINDOWS_LDFLAGS=
+#
+LINUX_CC        ?= gcc
+MAC_CC          ?= clang
+MINGW_CC        ?= x86_64-w64-mingw32-gcc
+CPUS            ?= 12
+WINDOWS_LDFLAGS ?= -static
+EXEEXT          ?=
+
+# Pick a sensible default target for the host OS.  Avoid calling uname on
+# native Windows, where it may not exist.
+ifeq ($(OS),Windows_NT)
+  HOST_TARGET := windows
+  HOST_ARCH :=
+else
+  UNAME_S := $(shell uname -s 2>/dev/null)
+  HOST_ARCH := $(shell uname -m 2>/dev/null)
+  ifeq ($(UNAME_S),Darwin)
+    HOST_TARGET := mac
+  else
+    HOST_TARGET := linux
+  endif
+endif
+
+# Use -mpopcnt only on x86 hosts; Apple Silicon and other ARM targets do not
+# accept it.  Override POPCNT= to force a different setting.
+ifeq ($(filter x86_64 amd64 i686 i386,$(HOST_ARCH)),)
+  NATIVE_POPCNT :=
+else
+  NATIVE_POPCNT := -mpopcnt
+endif
+POPCNT ?= $(NATIVE_POPCNT)
+
+.PHONY: default help linux mac windows quick unix-gcc unix-gcc-profile \
+	unix-clang unix-clang-profile unix-icc unix-icc-profile \
+	profile gcc-profile clean
+
 default:
-	$(MAKE) -j unix-clang
+	$(MAKE) -j $(HOST_TARGET)
+
 help:
 	@echo "You must specify the system which you want to compile for:"
 	@echo ""
-	@echo "make unix-clang       Unix w/clang compiler (MacOS usually)"
-	@echo "make unix-gcc         Unix w/gcc compiler"
-	@echo "make unix-icc         Unix w/icc compiler"
+	@echo "make linux            Linux build with gcc (no profile data required)"
+	@echo "make mac              macOS build with clang"
+	@echo "make windows          Windows build with MinGW (cross or native)"
+	@echo "make                  auto-select linux, mac, or windows"
+	@echo ""
+	@echo "make unix-clang       Unix w/clang compiler (profile-guided)"
+	@echo "make unix-gcc         Unix w/gcc compiler (profile-guided)"
+	@echo "make unix-icc         Unix w/icc compiler (profile-guided)"
 	@echo "make profile          profile-guided-optimizations"
 	@echo "                      (edit Makefile to make the profile"
 	@echo "                      option use the right compiler)"
 	@echo ""
+
+linux:
+	$(MAKE) -j target=UNIX \
+		CC=$(LINUX_CC) \
+		opt='-DELO -DSYZYGY -DCPUS=$(CPUS)' \
+		CFLAGS='-Wall -Wno-array-bounds -pipe -O3 $(POPCNT) -pthread' \
+		LDFLAGS='$(LDFLAGS) -pthread' \
+		crafty-make
+
+mac:
+	$(MAKE) -j target=UNIX \
+		CC=$(MAC_CC) \
+		opt='-DELO -DSYZYGY -DCPUS=$(CPUS)' \
+		CFLAGS='-Wall -Wno-array-bounds -pipe -O3 $(POPCNT)' \
+		LDFLAGS='$(LDFLAGS)' \
+		crafty-make
+
+windows:
+	$(MAKE) -j target=WINDOWS \
+		CC=$(MINGW_CC) \
+		opt='-DELO -DSYZYGY -DCPUS=$(CPUS)' \
+		CFLAGS='-Wall -Wno-array-bounds -pipe -O3 $(POPCNT) -D__USE_MINGW_ANSI_STDIO=1' \
+		LDFLAGS='$(LDFLAGS) $(WINDOWS_LDFLAGS)' \
+		EXEEXT=.exe \
+		crafty-make
 
 
 quick:
@@ -210,12 +282,12 @@ crafty-make:
 crafty.o: *.c *.h
 
 crafty:	$(objects)
-	$(CC) $(LDFLAGS) -o crafty $(objects) -lm  $(LIBS)
+	$(CC) $(LDFLAGS) -o crafty$(EXEEXT) $(objects) -lm  $(LIBS)
 
 evaluate.o: evaluate.h
 
 clean:
-	-rm -f *.o crafty
+	-rm -f *.o crafty crafty.exe
 
 $(objects): chess.h data.h
 

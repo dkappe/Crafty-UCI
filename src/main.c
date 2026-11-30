@@ -4323,6 +4323,20 @@ int main(int argc, char **argv) {
   int move, readstat, value = 0, i, v, result, draw_type;
   char announce[128];
 
+/*
+ ************************************************************
+ *                                                          *
+ *  Check for UCI mode before any initialization so that    *
+ *  startup messages do not pollute the UCI output stream.  *
+ *                                                          *
+ ************************************************************
+ */
+  if (getenv("CRAFTY_UCI") || (argc > 1 &&
+          (!strcmp(argv[1], "uci") || !strcmp(argv[1], "--uci")))) {
+    uci_mode = 1;
+    xboard = 0;
+    display_options = 0;
+  }
 #if defined(UNIX)
   char path[1024];
   struct passwd *pwd;
@@ -4350,10 +4364,10 @@ int main(int argc, char **argv) {
   directory_spec = getenv("CRAFTY_RC_PATH");
   if (directory_spec)
     strncpy(rc_path, directory_spec, sizeof rc_path);
-  if (getenv("CRAFTY_XBOARD")) {
+  if (!uci_mode && getenv("CRAFTY_XBOARD")) {
     Print(-1, "feature done=0\n");
     xboard_done = 0;
-  } else if (argc > 1 && !strcmp(argv[1], "xboard")) {
+  } else if (!uci_mode && argc > 1 && !strcmp(argv[1], "xboard")) {
     Print(-1, "feature done=0\n");
     xboard_done = 0;
   }
@@ -4438,7 +4452,8 @@ int main(int argc, char **argv) {
  */
   if (argc > 1) {
     for (i = 1; i < argc; i++)
-      if (strcmp(argv[i], "c"))
+      if (strcmp(argv[i], "c") && (!uci_mode ||
+              (strcmp(argv[i], "uci") && strcmp(argv[i], "--uci"))))
         if (!strstr(argv[i], "path")) {
           if (strlen(argv[i]) > 255)
             Print(-1, "ERROR ignoring token %s, 255 character max\n",
@@ -4491,6 +4506,21 @@ int main(int argc, char **argv) {
     }
   }
   input_stream = stdin;
+/*
+ ************************************************************
+ *                                                          *
+ *  If UCI mode was requested, run the UCI command loop     *
+ *  instead of the XBoard/WinBoard main loop.               *
+ *                                                          *
+ ************************************************************
+ */
+  if (uci_mode) {
+    xboard = 0;
+    display_options = 0;
+    ponder = 0;
+    uci_loop(tree);
+    CraftyExit(0);
+  }
 #if defined(UNIX)
   if (xboard)
     signal(SIGINT, SIG_IGN);

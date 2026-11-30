@@ -65,9 +65,7 @@ int Iterate(int wtm, int search_type, int root_list_done) {
  */
   draw_score[black] = (wtm) ? -abs_draw_score : abs_draw_score;
   draw_score[white] = (wtm) ? abs_draw_score : -abs_draw_score;
-#if defined(NODES)
   temp_search_nodes = search_nodes;
-#endif
 /*
  ************************************************************
  *                                                          *
@@ -315,6 +313,20 @@ int Iterate(int wtm, int search_type, int root_list_done) {
           } else
             nodes_between_time_checks = Min(nodes_per_second, 1000000);
         }
+/*
+ ************************************************************
+ *                                                          *
+ *  In UCI mode, check input more often so that stop and     *
+ *  ponderhit are handled promptly.                          *
+ *                                                          *
+ ************************************************************
+ */
+        if (uci_mode) {
+          uint64_t interval = Max(nodes_per_second / 100, (uint64_t) 1000);
+
+          nodes_between_time_checks =
+              Min(nodes_between_time_checks, (int64_t) interval);
+        }
         if (search_nodes)
           nodes_between_time_checks = search_nodes - tree->nodes_searched;
         nodes_between_time_checks =
@@ -530,6 +542,10 @@ int Iterate(int wtm, int search_type, int root_list_done) {
             noise_block = 0;
           } else
             noise_block = 1;
+        }
+        if (uci_mode) {
+          UCIInfo(tree, wtm, end_time - start_time, &tree->pv[0]);
+          noise_block = 0;
         }
         alpha = Max(-MATE, value - 16);
         beta = Min(MATE, value + 16);
